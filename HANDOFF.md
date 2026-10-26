@@ -1,5 +1,16 @@
 # Mathematica Packages Handoff
 
+## Pending: Rust fixture generator uses removed experiments API (2026-10-26)
+
+`Tests/fixtures/rust` depends on the local-only `/workspace/rust/experiments`
+crate for `experiments::matroids::BasisMatroid`, which was promoted to the
+shared library. Switch to `combinatoric_core::matroid::Matroid` (zero-based
+labels; `Matroid::new(n, bases)` validates exchange and returns `Result`;
+`from_transversal_system(n, sets)`, `uniform(r, n)`, `dual`, `delete`,
+`contract` return `Result`), replace the `experiments` path dependency with
+`combinatoric-core`, regenerate the fixtures, and check they are unchanged.
+
+
 ## Current status
 
 - 2026-10-10: the repository refresh is complete (audit defects fixed with regression
