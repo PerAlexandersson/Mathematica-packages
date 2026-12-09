@@ -1,7 +1,7 @@
 # Mathematica/Rust cross-check fixtures
 
 This directory is a standalone Cargo crate. The JSON files in this directory
-were last regenerated against the Rust workspace at commit `77134f33`
+were last regenerated against the Rust workspace at commit `4777b0f3`
 (2026-12-09); the generator writes them with:
 
 ```bash

@@ -23,8 +23,8 @@ use sym_poly_multipoly::{
 use sym_poly_qsym::QSymFunction;
 use sym_poly_sym::kostka::{kostka_coefficient, sn_character};
 use sym_poly_sym::{
-    chromatic_symmetric_function, lah_symmetric_elementary, lah_symmetric_monomial,
-    nabla_eigenvalue, petrie_symmetric_function, unicellular_llt,
+    chromatic_symmetric_function, lah_symmetric_function_to_elementary, lah_symmetric_function_to_monomial,
+    nabla_eigenvalue, petrie_symmetric_function, unicellular_llt_symmetric_function,
     unicellular_llt_q_plus_one_elementary_expansion, Basis, SymmetricFunction,
 };
 
@@ -75,7 +75,7 @@ fn terms_q(function: &SymmetricFunction<UnivariatePolynomial<i64>>) -> Value {
         function
             .terms()
             .iter()
-            .map(|(shape, coefficient)| json!([shape.parts(), coefficient.coeffs()]))
+            .map(|(shape, coefficient)| json!([shape.parts(), coefficient.coefficients()]))
             .collect(),
     )
 }
@@ -191,8 +191,8 @@ fn write_lr(directory: &Path) {
         let lambda = p(lambda_parts);
         let mu = p(mu_parts);
         let outputs = Partition::all_of_size(lambda.size() + mu.size());
-        let product = SymmetricFunction::<i64>::schur_symmetric(lambda.clone())
-            .multiply(&SymmetricFunction::<i64>::schur_symmetric(mu.clone()))
+        let product = SymmetricFunction::<i64>::schur(lambda.clone())
+            .multiply(&SymmetricFunction::<i64>::schur(mu.clone()))
             .to_schur_basis();
         for nu in &outputs {
             records.push(json!({
@@ -309,12 +309,12 @@ fn write_macdonald(directory: &Path) {
                 .collect();
             let nabla = nabla_eigenvalue(&partition);
             let nabla_terms: Vec<Value> = nabla
-                .coeffs()
+                .coefficients()
                 .iter()
                 .enumerate()
                 .flat_map(|(t_degree, q_polynomial)| {
                     q_polynomial
-                        .coeffs()
+                        .coefficients()
                         .iter()
                         .enumerate()
                         .filter(|(_, coefficient)| **coefficient != Ratio::from_integer(0))
@@ -347,7 +347,7 @@ fn write_llt(directory: &Path) {
     let mut records = Vec::new();
     for n in 1..=4 {
         for area in all_area_sequences(n) {
-            let raw = unicellular_llt(&area);
+            let raw = unicellular_llt_symmetric_function(&area);
             let shifted_e = unicellular_llt_q_plus_one_elementary_expansion(&area)
                 .expect("generated area sequence must be valid");
             let schur = raw.to_schur_basis();
@@ -365,7 +365,7 @@ fn write_llt(directory: &Path) {
         "llt.json",
         json!({
             "family": "unicellular LLT",
-            "rust_function": "sym_poly_sym::{unicellular_llt,unicellular_llt_q_plus_one_elementary_expansion}",
+            "rust_function": "sym_poly_sym::{unicellular_llt_symmetric_function,unicellular_llt_q_plus_one_elementary_expansion}",
             "convention": "area is a zero-based unit-interval area sequence with area[0]=0 and area[i]<=i; edges are listed zero-based. Polynomial coefficient vectors are ascending q-degree. The q_plus_one field substitutes q -> q+1 and then converts to e.",
             "records": records
         }),
@@ -650,8 +650,8 @@ fn write_lah_petrie(directory: &Path) {
             lah.push(json!({
                 "n": n,
                 "k": k,
-                "elementary_terms": terms_i64(&lah_symmetric_elementary(n, k)),
-                "monomial_terms": terms_i64(&lah_symmetric_monomial(n, k))
+                "elementary_terms": terms_i64(&lah_symmetric_function_to_elementary(n, k)),
+                "monomial_terms": terms_i64(&lah_symmetric_function_to_monomial(n, k))
             }));
         }
     }
@@ -667,7 +667,7 @@ fn write_lah_petrie(directory: &Path) {
         "lah-petrie.json",
         json!({
             "family": "Lah and Petrie symmetric functions",
-            "rust_function": "sym_poly_sym::{lah_symmetric_elementary,lah_symmetric_monomial,petrie_symmetric_function}",
+            "rust_function": "sym_poly_sym::{lah_symmetric_function_to_elementary,lah_symmetric_function_to_monomial,petrie_symmetric_function}",
             "convention": "Lah records use the Rust L_(n,k) convention and list both e and m bases. Petrie G(k,n) is the sum of m_lambda over lambda_1<k.",
             "lah": lah,
             "petrie": petrie
@@ -716,8 +716,8 @@ fn write_combinatorics(directory: &Path) {
                 partition_relations.push(json!({
                     "left": left.parts(),
                     "right": right.parts(),
-                    "contained": left.partition_less_equal(right),
-                    "right_dominates_left": left.dominated_by(right)
+                    "contained": left.is_contained_in(right),
+                    "right_dominates_left": left.is_dominated_by(right)
                 }));
             }
         }
@@ -1081,8 +1081,8 @@ fn write_plethysm(directory: &Path) {
     let records = inputs
         .iter()
         .map(|(outer_parts, inner_parts)| {
-            let outer = SymmetricFunction::<Rational>::schur_symmetric(p(outer_parts));
-            let inner = SymmetricFunction::<Rational>::schur_symmetric(p(inner_parts));
+            let outer = SymmetricFunction::<Rational>::schur(p(outer_parts));
+            let inner = SymmetricFunction::<Rational>::schur(p(inner_parts));
             let result = outer.plethysm(&inner).to_schur_basis();
             json!({
                 "outer": outer_parts,

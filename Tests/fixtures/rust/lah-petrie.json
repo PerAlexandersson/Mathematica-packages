@@ -416,5 +416,5 @@
       ]
     }
   ],
-  "rust_function": "sym_poly_sym::{lah_symmetric_elementary,lah_symmetric_monomial,petrie_symmetric_function}"
+  "rust_function": "sym_poly_sym::{lah_symmetric_function_to_elementary,lah_symmetric_function_to_monomial,petrie_symmetric_function}"
 }
