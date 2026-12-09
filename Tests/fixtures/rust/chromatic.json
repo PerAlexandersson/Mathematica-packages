@@ -1343,5 +1343,5 @@
       ]
     }
   ],
-  "rust_function": "sym_poly_sym::chromatic_symmetric"
+  "rust_function": "sym_poly_sym::chromatic_symmetric_function"
 }

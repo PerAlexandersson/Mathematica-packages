@@ -1,6 +1,9 @@
 {
-  "convention": "Eulerian coefficient vectors are ascending powers of t; the sequence is A_1 through A_6. Interlacing is directed and follows check_weak_interlacing(left,right).",
+  "convention": "Eulerian coefficient vectors are ascending powers of t; the sequence is A_0 through A_6 (A_0 = 1). Interlacing is directed and follows check_weak_interlacing(left,right).",
   "eulerian": [
+    [
+      1
+    ],
     [
       1
     ],

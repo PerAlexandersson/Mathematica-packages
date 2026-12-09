@@ -1,5 +1,5 @@
 {
-  "convention": "Matroid labels are one-based, matching MatroidTools. Bases and independent sets are compared after sorting their inner and outer lists. Tutte terms are [x_degree,y_degree,coefficient] in the rank-subset expansion coefficient*(x-1)^x_degree*(y-1)^y_degree.",
+  "convention": "Matroid labels are one-based, matching MatroidTools (the library is zero-based; minors keep the original labels). Bases and independent sets are compared after sorting their inner and outer lists. Tutte terms are [x_degree,y_degree,coefficient] in the rank-subset expansion coefficient*(x-1)^x_degree*(y-1)^y_degree.",
   "family": "basis-list matroids",
   "records": [
     {
@@ -784,5 +784,5 @@
       ]
     }
   ],
-  "rust_function": "experiments::matroids::BasisMatroid"
+  "rust_function": "combinatoric_core::matroid::Matroid"
 }

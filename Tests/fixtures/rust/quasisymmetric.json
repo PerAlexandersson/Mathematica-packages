@@ -660,5 +660,5 @@
       ]
     }
   ],
-  "rust_function": "QSymFunction::fundamental_qsym, QSymFunction::to_monomial_basis, QSymFunction::multiply"
+  "rust_function": "QSymFunction::fundamental, QSymFunction::to_monomial_basis, QSymFunction::multiply"
 }

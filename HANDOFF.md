@@ -1,5 +1,30 @@
 # Mathematica Packages Handoff
 
+## Pending: Rust library refactor follow-ups (2026-10-26)
+
+The shared Rust libraries were consolidated (rust-workspace issue #3); see
+`/workspace/rust/docs/LIBRARY_GUIDE.md` ("Common helpers"). For
+`Tests/fixtures/rust`:
+
+- Rust rook functions `*non_nesting*` are now `*non_crossing*` (they match
+  `NonCrossingRookPolynomial`).
+- New Rust APIs that make good independent oracle families: hit and rook
+  polynomials of Ferrers boards (`combpoly::rook_placements`, boards via
+  `AreaToPartition`), derangement descent/excedance/fixed-point
+  distributions (`polytool::sequences`), chromatic polynomials of unit
+  interval and complete multipartite graphs
+  (`Graph::unit_interval_chromatic_polynomial`, BigInt), matroid Tutte,
+  flats and characteristic polynomials (`combinatoric_core::matroid`; compare
+  with `MatroidTuttePolynomial`), word/skew crystal operators
+  (`sym_poly_core::crystal`, compare with `CrystalEi/Fi/Si`), q-analogues
+  (`polytool::numeric::q_*`), big-block set-partition polynomials.
+- Mathematica-side issues found in the comparison: the `StirlingGraph` usage
+  string says S(n,k) where the matching count is S(n,n-k); the comment at
+  `Kernel/NonsymmetricPolynomials.m:228-233` about the Rust lock index is
+  stale (Rust now matches CONVENTIONS.md); `PEulerianPolynomial` uses
+  `t^(1+des)` with a "SEE IF DEF IS CORRECT" note while Rust uses `t^des` —
+  decide and document one normalization.
+
 ## Current status
 
 - 2026-10-10: the repository refresh is complete (audit defects fixed with regression
