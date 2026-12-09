@@ -401,7 +401,7 @@ VerificationTest[
 VerificationTest[
   With[{data = fixture["eulerian.json"], t = Unique["t"]},
     Lookup[data, "eulerian"] ===
-      Table[CoefficientList[EulerianAPolynomial[n, t], t], {n, 1, 6}] &&
+      Table[CoefficientList[EulerianAPolynomial[n, t], t], {n, 0, 6}] &&
      And @@ ((RealRootedQ[coefficientPolynomial[Lookup[#, "coefficients"], t], t] ===
           Lookup[#, "real_rooted"]) & /@ Lookup[data, "root_cases"]) &&
      And @@ ((InterleavingRootsQ[

@@ -120,5 +120,5 @@
       "vertices": 4
     }
   ],
-  "rust_function": "combinatoric_core::Poset::{num_linear_extensions,order_polynomial_values,p_eulerian_polynomial}"
+  "rust_function": "combinatoric_core::Poset::{linear_extension_count,order_polynomial_values,p_eulerian_polynomial}"
 }

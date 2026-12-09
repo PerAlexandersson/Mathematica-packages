@@ -1,8 +1,8 @@
 # Mathematica/Rust cross-check fixtures
 
-This directory is a standalone Cargo crate. It was generated against the Rust
-workspace at commit `4349e40c96d4832aae5320c6c08bcdcc99cbcd0f` and writes the
-JSON files in this directory:
+This directory is a standalone Cargo crate. The JSON files in this directory
+were last regenerated against the Rust workspace at commit `77134f33`
+(2026-12-09); the generator writes them with:
 
 ```bash
 CARGO_TARGET_DIR=/cargo-target/ai-projects \

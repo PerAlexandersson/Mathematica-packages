@@ -6,11 +6,6 @@ The shared Rust libraries were consolidated (rust-workspace issue #3); see
 `/workspace/rust/docs/LIBRARY_GUIDE.md` ("Common helpers"). For
 `Tests/fixtures/rust`:
 
-- `polytool::sequences::eulerian_polynomials_bigint(m)` now returns rows
-  `A_0..A_m` (index = n, `A_0 = 1`, as `EulerianA`); drop the first row or
-  extend the fixture to `A_0`.
-- `LatticePathMatroid::num_bases_exact()` is gone (`num_bases()` is BigInt)
-  and `bases()` is in lexicographic order; regenerate `lattice_path_matroids`.
 - Rust rook functions `*non_nesting*` are now `*non_crossing*` (they match
   `NonCrossingRookPolynomial`).
 - New Rust APIs that make good independent oracle families: hit and rook
@@ -29,17 +24,6 @@ The shared Rust libraries were consolidated (rust-workspace issue #3); see
   stale (Rust now matches CONVENTIONS.md); `PEulerianPolynomial` uses
   `t^(1+des)` with a "SEE IF DEF IS CORRECT" note while Rust uses `t^des` —
   decide and document one normalization.
-
-## Pending: Rust fixture generator uses removed experiments API (2026-10-26)
-
-`Tests/fixtures/rust` depends on the local-only `/workspace/rust/experiments`
-crate for `experiments::matroids::BasisMatroid`, which was promoted to the
-shared library. Switch to `combinatoric_core::matroid::Matroid` (zero-based
-labels; `Matroid::new(n, bases)` validates exchange and returns `Result`;
-`from_transversal_system(n, sets)`, `uniform(r, n)`, `dual`, `delete`,
-`contract` return `Result`), replace the `experiments` path dependency with
-`combinatoric-core`, regenerate the fixtures, and check they are unchanged.
-
 
 ## Current status
 

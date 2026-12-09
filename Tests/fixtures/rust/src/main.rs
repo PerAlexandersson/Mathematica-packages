@@ -2,6 +2,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
+use combinatoric_core::matroid::Matroid;
 use combinatoric_core::poset::Poset;
 use combinatoric_core::{ordered_set_partitions, set_partitions, Composition, Graph, Partition};
 use combpoly::lattice_path_matroid::LatticePathMatroid;
@@ -9,7 +10,6 @@ use combpoly::permutation as comb_permutation;
 use combpoly::statistics::{
     compute as permutation_stat, compute_set as permutation_stat_set, SetStat, Stat,
 };
-use experiments::matroids::BasisMatroid;
 use num_rational::Ratio;
 use polytool::{check_weak_interlacing, is_real_rooted};
 use serde_json::{json, Value};
@@ -23,9 +23,9 @@ use sym_poly_multipoly::{
 use sym_poly_qsym::QSymFunction;
 use sym_poly_sym::kostka::{kostka_coefficient, sn_character};
 use sym_poly_sym::{
-    chromatic_symmetric, lah_symmetric_elementary, lah_symmetric_monomial, nabla_eigenvalue,
-    petrie_symmetric, unicellular_llt, unicellular_llt_q_plus_one_e_expansion, Basis,
-    SymmetricFunction,
+    chromatic_symmetric_function, lah_symmetric_elementary, lah_symmetric_monomial,
+    nabla_eigenvalue, petrie_symmetric_function, unicellular_llt,
+    unicellular_llt_q_plus_one_elementary_expansion, Basis, SymmetricFunction,
 };
 
 type Rational = Ratio<i64>;
@@ -348,7 +348,7 @@ fn write_llt(directory: &Path) {
     for n in 1..=4 {
         for area in all_area_sequences(n) {
             let raw = unicellular_llt(&area);
-            let shifted_e = unicellular_llt_q_plus_one_e_expansion(&area)
+            let shifted_e = unicellular_llt_q_plus_one_elementary_expansion(&area)
                 .expect("generated area sequence must be valid");
             let schur = raw.to_schur_basis();
             records.push(json!({
@@ -365,7 +365,7 @@ fn write_llt(directory: &Path) {
         "llt.json",
         json!({
             "family": "unicellular LLT",
-            "rust_function": "sym_poly_sym::{unicellular_llt,unicellular_llt_q_plus_one_e_expansion}",
+            "rust_function": "sym_poly_sym::{unicellular_llt,unicellular_llt_q_plus_one_elementary_expansion}",
             "convention": "area is a zero-based unit-interval area sequence with area[0]=0 and area[i]<=i; edges are listed zero-based. Polynomial coefficient vectors are ascending q-degree. The q_plus_one field substitutes q -> q+1 and then converts to e.",
             "records": records
         }),
@@ -378,7 +378,7 @@ fn write_chromatic(directory: &Path) {
         for area in all_area_sequences(n) {
             let edges = sym_poly_sym::unit_interval_edges(&area);
             let graph = Graph::new(area.len(), &edges);
-            let function = chromatic_symmetric::<i64>(&graph);
+            let function = chromatic_symmetric_function::<i64>(&graph);
             records.push(json!({
                 "area": area,
                 "edges_zero_based": edges,
@@ -392,7 +392,7 @@ fn write_chromatic(directory: &Path) {
         "chromatic.json",
         json!({
             "family": "chromatic symmetric functions",
-            "rust_function": "sym_poly_sym::chromatic_symmetric",
+            "rust_function": "sym_poly_sym::chromatic_symmetric_function",
             "convention": "X_G is in the monomial basis with the usual coloring normalization; these records use the unit-interval graph of the displayed area sequence and q=1.",
             "records": records
         }),
@@ -403,7 +403,7 @@ fn write_qsym(directory: &Path) {
     let mut records = Vec::new();
     for total in 1..=4 {
         for alpha in all_compositions(total) {
-            let function = QSymFunction::<i64>::fundamental_qsym(c(&alpha));
+            let function = QSymFunction::<i64>::fundamental(c(&alpha));
             let monomial = function.to_monomial_basis();
             records.push(json!({
                 "alpha": alpha,
@@ -412,15 +412,15 @@ fn write_qsym(directory: &Path) {
             }));
         }
     }
-    let left = QSymFunction::<i64>::fundamental_qsym(c(&[1, 2]));
-    let right = QSymFunction::<i64>::fundamental_qsym(c(&[1]));
+    let left = QSymFunction::<i64>::fundamental(c(&[1, 2]));
+    let right = QSymFunction::<i64>::fundamental(c(&[1]));
     let product = left.multiply(&right);
     write_json(
         directory,
         "quasisymmetric.json",
         json!({
             "family": "quasisymmetric fundamental/monomial",
-            "rust_function": "QSymFunction::fundamental_qsym, QSymFunction::to_monomial_basis, QSymFunction::multiply",
+            "rust_function": "QSymFunction::fundamental, QSymFunction::to_monomial_basis, QSymFunction::multiply",
             "convention": "alpha is a composition in left-to-right order; F_alpha = sum_{beta refines alpha} M_beta. Product records use the quasi-shuffle product.",
             "records": records,
             "product": {
@@ -557,7 +557,7 @@ fn write_nonsymmetric_k(directory: &Path) {
             betas.iter().map(move |beta| {
                 let expansion = beta_grothendieck_to_lascoux::<i64>(&permutation, beta)
                     .into_iter()
-                    .map(|(alpha, coefficient)| json!([alpha, coefficient]))
+                    .map(|(alpha, coefficient)| json!([alpha.parts(), coefficient]))
                     .collect::<Vec<_>>();
                 json!({
                     "permutation": permutation,
@@ -635,7 +635,7 @@ fn write_eulerian(directory: &Path) {
         json!({
             "family": "Eulerian and real-rootedness checks",
             "rust_function": "polytool::{sequences::eulerian_polynomials_bigint,is_real_rooted,check_weak_interlacing}",
-            "convention": "Eulerian coefficient vectors are ascending powers of t; the sequence is A_1 through A_6. Interlacing is directed and follows check_weak_interlacing(left,right).",
+            "convention": "Eulerian coefficient vectors are ascending powers of t; the sequence is A_0 through A_6 (A_0 = 1). Interlacing is directed and follows check_weak_interlacing(left,right).",
             "eulerian": polynomials,
             "root_cases": root_cases,
             "interlacing_cases": interlacing_cases
@@ -658,7 +658,7 @@ fn write_lah_petrie(directory: &Path) {
     let petrie = [(2, 1), (2, 4), (3, 4), (4, 5)]
         .into_iter()
         .map(|(k, n)| {
-            let value = petrie_symmetric::<i64>(k, n);
+            let value = petrie_symmetric_function::<i64>(k, n);
             json!({"k": k, "n": n, "monomial_terms": terms_i64(&value), "schur_terms": terms_i64(&value.to_schur_basis())})
         })
         .collect::<Vec<_>>();
@@ -667,7 +667,7 @@ fn write_lah_petrie(directory: &Path) {
         "lah-petrie.json",
         json!({
             "family": "Lah and Petrie symmetric functions",
-            "rust_function": "sym_poly_sym::{lah_symmetric_elementary,lah_symmetric_monomial,petrie_symmetric}",
+            "rust_function": "sym_poly_sym::{lah_symmetric_elementary,lah_symmetric_monomial,petrie_symmetric_function}",
             "convention": "Lah records use the Rust L_(n,k) convention and list both e and m bases. Petrie G(k,n) is the sum of m_lambda over lambda_1<k.",
             "lah": lah,
             "petrie": petrie
@@ -726,16 +726,13 @@ fn write_combinatorics(directory: &Path) {
     let mut compositions = Vec::new();
     for n in 1..=4 {
         for composition in Composition::integer_compositions(n) {
-            let descent_set: Vec<_> = composition
-                .composition_to_descent_set()
-                .into_iter()
-                .collect();
+            let descent_set: Vec<_> = composition.to_descent_set().into_iter().collect();
             compositions.push(json!({
                 "composition": composition.parts(),
                 "partition": composition.to_partition().parts(),
                 "descent_set": descent_set,
-                "refinements": composition.composition_refinements().iter().map(|c| c.parts()).collect::<Vec<_>>(),
-                "word": composition.composition_word()
+                "refinements": composition.refinements().iter().map(|c| c.parts()).collect::<Vec<_>>(),
+                "word": composition.word()
             }));
         }
     }
@@ -870,7 +867,7 @@ fn write_permutations(directory: &Path) {
 fn graph_record(name: &str, graph: Graph) -> Value {
     json!({
         "name": name,
-        "vertices": graph.num_vertices(),
+        "vertices": graph.vertex_count(),
         "edges": graph.edges(),
         "independence": graph.independence_polynomial(),
         "matching": graph.matching_polynomial(),
@@ -902,10 +899,10 @@ fn write_graphs(directory: &Path) {
 fn poset_record(name: &str, poset: &Poset) -> Value {
     json!({
         "name": name,
-        "vertices": poset.num_elements(),
+        "vertices": poset.element_count(),
         "covers": poset.covers(),
-        "linear_extensions": poset.num_linear_extensions(),
-        "order_values": poset.order_polynomial_values(poset.num_elements()),
+        "linear_extensions": poset.linear_extension_count(),
+        "order_values": poset.order_polynomial_values(poset.element_count()),
         "p_eulerian": poset.p_eulerian_polynomial()
     })
 }
@@ -924,23 +921,47 @@ fn write_posets(directory: &Path) {
         "posets.json",
         json!({
             "family": "poset linear extensions, order polynomials, and P-Eulerian polynomials",
-            "rust_function": "combinatoric_core::Poset::{num_linear_extensions,order_polynomial_values,p_eulerian_polynomial}",
+            "rust_function": "combinatoric_core::Poset::{linear_extension_count,order_polynomial_values,p_eulerian_polynomial}",
             "convention": "Rust vertices are zero-based and covers are directed from smaller to larger elements. Order values are Omega(P,k) for k=0,...,n. Rust P-Eulerian coefficients count t^des, while PosetData's PEulerianPolynomial uses t^(1+des); the Mathematica test removes that leading zero coefficient.",
             "records": records
         }),
     );
 }
 
-fn matroid_tutte_terms(matroid: &BasisMatroid) -> Vec<Value> {
+/// One-based labels of zero-based sets, matching MatroidTools.
+fn one_based(sets: &[Vec<usize>]) -> Vec<Vec<usize>> {
+    sets.iter()
+        .map(|set| set.iter().map(|label| label + 1).collect())
+        .collect()
+}
+
+/// One-based labels of a minor `M \ e` or `M / e` (zero-based `element`):
+/// the library relabels survivors to `0..n-1`, MatroidTools keeps labels.
+fn minor_bases_one_based(minor: &Matroid, element: usize) -> Vec<Vec<usize>> {
+    minor
+        .bases()
+        .iter()
+        .map(|basis| {
+            basis
+                .iter()
+                .map(|&label| {
+                    if label < element {
+                        label + 1
+                    } else {
+                        label + 2
+                    }
+                })
+                .collect()
+        })
+        .collect()
+}
+
+fn matroid_tutte_terms(matroid: &Matroid) -> Vec<Value> {
     let rank = matroid.rank();
+    let ground = (0..matroid.ground_size()).collect::<Vec<_>>();
     let mut terms = BTreeMap::<(usize, usize), usize>::new();
-    for subset in all_subsets(matroid.ground()) {
-        let subset_rank = matroid
-            .bases()
-            .iter()
-            .map(|basis| basis.iter().filter(|label| subset.contains(label)).count())
-            .max()
-            .unwrap_or(0);
+    for subset in all_subsets(&ground) {
+        let subset_rank = matroid.rank_of(&subset).expect("subset of the ground set");
         let key = (rank - subset_rank, subset.len() - subset_rank);
         *terms.entry(key).or_default() += 1;
     }
@@ -950,64 +971,61 @@ fn matroid_tutte_terms(matroid: &BasisMatroid) -> Vec<Value> {
         .collect()
 }
 
-fn matroid_record(name: &str, matroid: BasisMatroid, rank_queries: &[Vec<usize>]) -> Value {
-    let ground = matroid.ground().to_vec();
-    let deletion_label = ground.first().copied().unwrap_or(0);
-    let contraction_label = ground.last().copied().unwrap_or(0);
-    let rank_data = rank_queries
-        .iter()
-        .map(|set| json!([set, matroid.rank_of(set).expect("rank query is valid")]))
+fn matroid_record(name: &str, matroid: Matroid) -> Value {
+    let size = matroid.ground_size();
+    let ground = (1..=size).collect::<Vec<_>>();
+    let deletion = 0;
+    let contraction = size - 1;
+    let rank_data = all_subsets(&(0..size).collect::<Vec<_>>())
+        .into_iter()
+        .map(|set| {
+            let rank = matroid.rank_of(&set).expect("rank query is valid");
+            json!([set.iter().map(|label| label + 1).collect::<Vec<_>>(), rank])
+        })
         .collect::<Vec<_>>();
+    let delete = matroid.delete(deletion).expect("deletion label in range");
+    let contract = matroid
+        .contract(contraction)
+        .expect("contraction label in range");
     json!({
         "name": name,
         "ground": ground,
-        "bases": matroid.bases(),
-        "independent_sets": matroid.independent_sets(),
+        "bases": one_based(matroid.bases()),
+        "independent_sets": one_based(&matroid.independent_sets()),
         "rank": matroid.rank(),
-        "is_matroid": matroid.is_matroid(),
-        "loops": matroid.loops(),
-        "coloops": matroid.coloops(),
-        "dual_bases": matroid.dual().bases(),
+        "is_matroid": true,
+        "loops": matroid.loops().iter().map(|label| label + 1).collect::<Vec<_>>(),
+        "coloops": matroid.coloops().iter().map(|label| label + 1).collect::<Vec<_>>(),
+        "dual_bases": one_based(matroid.dual().bases()),
         "rank_queries": rank_data,
-        "delete_label": deletion_label,
-        "delete_bases": matroid.delete(deletion_label).bases(),
-        "contract_label": contraction_label,
-        "contract_bases": matroid.contract(contraction_label).bases(),
+        "delete_label": deletion + 1,
+        "delete_bases": minor_bases_one_based(&delete, deletion),
+        "contract_label": contraction + 1,
+        "contract_bases": minor_bases_one_based(&contract, contraction),
         "tutte_terms": matroid_tutte_terms(&matroid)
     })
 }
 
 fn write_matroids(directory: &Path) {
-    let uniform = BasisMatroid::uniform(2, (1..=4).collect()).expect("uniform matroid");
-    let graphic = BasisMatroid::from_graph_edges(3, &[(0, 1), (1, 2), (0, 2), (0, 0)])
-        .expect("graphic matroid");
+    // Matroid::new validates the basis exchange axiom, so every record is a matroid.
+    let uniform = Matroid::uniform(2, 4).expect("uniform matroid");
+    let graphic =
+        Matroid::from_graph_edges(3, &[(0, 1), (1, 2), (0, 2), (0, 0)]).expect("graphic matroid");
     let transversal =
-        BasisMatroid::from_complete_transversal_system(&[vec![1, 2], vec![2, 3], vec![3, 4]])
+        Matroid::from_complete_transversal_system(4, &[vec![0, 1], vec![1, 2], vec![2, 3]])
             .expect("transversal matroid");
     let records = vec![
-        matroid_record(
-            "uniform_U24",
-            uniform,
-            &all_subsets(&(1..=4).collect::<Vec<_>>()),
-        ),
-        matroid_record(
-            "graphic_triangle_with_loop",
-            graphic,
-            &all_subsets(&(1..=4).collect::<Vec<_>>()),
-        ),
-        matroid_record(
-            "transversal_12_23_34",
-            transversal,
-            &all_subsets(&(1..=4).collect::<Vec<_>>()),
-        ),
+        matroid_record("uniform_U24", uniform),
+        matroid_record("graphic_triangle_with_loop", graphic),
+        matroid_record("transversal_12_23_34", transversal),
     ];
     write_json(
         directory,
         "matroids.json",
         json!({
             "family": "basis-list matroids",
-            "rust_function": "experiments::matroids::BasisMatroid",
-            "convention": "Matroid labels are one-based, matching MatroidTools. Bases and independent sets are compared after sorting their inner and outer lists. Tutte terms are [x_degree,y_degree,coefficient] in the rank-subset expansion coefficient*(x-1)^x_degree*(y-1)^y_degree.",
+            "rust_function": "combinatoric_core::matroid::Matroid",
+            "convention": "Matroid labels are one-based, matching MatroidTools (the library is zero-based; minors keep the original labels). Bases and independent sets are compared after sorting their inner and outer lists. Tutte terms are [x_degree,y_degree,coefficient] in the rank-subset expansion coefficient*(x-1)^x_degree*(y-1)^y_degree.",
             "records": records
         }),
     );
@@ -1037,7 +1055,7 @@ fn write_lattice_path_matroids(directory: &Path) {
                 "mu": mu.parts(),
                 "intervals": lpm.intervals(),
                 "bases": lpm.bases(),
-                "num_bases": lpm.num_bases_exact().to_string()
+                "num_bases": lpm.basis_count().to_string()
             }));
         }
     }

@@ -3131,5 +3131,5 @@
       ]
     }
   ],
-  "rust_function": "sym_poly_sym::{unicellular_llt,unicellular_llt_q_plus_one_e_expansion}"
+  "rust_function": "sym_poly_sym::{unicellular_llt,unicellular_llt_q_plus_one_elementary_expansion}"
 }
