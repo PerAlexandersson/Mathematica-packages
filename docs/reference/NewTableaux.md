@@ -31,14 +31,14 @@ BinaryMatrixToBiword\[m\] converts a binary matrix m to its biword of positions 
 
 ### BiwordRSK
 
-BiwordRSK\[{w1, w2}\] applies row-insertion RSK to two equal-length words and returns a pair of YoungTableau objects.<br>
+BiwordRSK\[{w1, w2}\] or BiwordRSK\[w1, w2\] inserts the letters of w2 in order and records the corresponding letters of w1. The two words must have equal length. The result is a pair of YoungTableau objects.<br>
 BiwordRSK\[w\] applies RSK with the increasing word Range\[Length\[w\]\] as the first word.
 
 Background: [RSK, the Robinson–Schensted–Knuth correspondence](https://www.symmetricfunctions.com/rsk.htm)
 
 ### BiwordRSKDual
 
-BiwordRSKDual\[{w1, w2}\] applies dual row-insertion RSK to two equal-length words and returns a pair of YoungTableau objects.<br>
+BiwordRSKDual\[{w1, w2}\] or BiwordRSKDual\[w1, w2\] applies dual row insertion to w2 and records the corresponding letters of w1. The two words must have equal length. The result is a pair of YoungTableau objects.<br>
 BiwordRSKDual\[w\] applies dual RSK with the increasing word Range\[Length\[w\]\] as the first word.
 
 Background: [RSK, the Robinson–Schensted–Knuth correspondence](https://www.symmetricfunctions.com/rsk.htm)

@@ -6,6 +6,44 @@ VerificationTest[
 
 Needs["NonsymmetricPolynomials`"];
 
+(* SymCat #38. The dual test used to overwrite the three ordinary examples. *)
+VerificationTest[
+  {NewTableaux`Private`UnitTest[SYTEvacuation],
+    NewTableaux`Private`UnitTest[SYTEvacuationDual]},
+  {True, True},
+  TestID -> "NewTableaux-SYTEvacuation-both-example-sets-run"
+]
+
+(* On shape (3,1) the two orders of composition give different tableaux. *)
+VerificationTest[
+  With[{t = YoungTableau[{{1, 3, 4}, {2}}]},
+    {SYTEvacuationDual[SYTEvacuation[t]], SYTPromotion[t, 4],
+      SYTEvacuation[SYTEvacuationDual[t]]}],
+  YoungTableau /@ {{{1, 2, 3}, {4}}, {{1, 2, 3}, {4}}, {{1, 2, 4}, {3}}},
+  TestID -> "NewTableaux-SYTEvacuationDual-composition-order"
+]
+
+(* SymCat #38, the five-column example with repeats in both rows. *)
+VerificationTest[
+  With[{u = {1, 1, 2, 2, 3}, v = {1, 3, 1, 3, 2}},
+    {BiwordRSK[{u, v}], BiwordRSK[u, v]}],
+  ConstantArray[YoungTableau /@ {{{1, 1, 2}, {3, 3}}, {{1, 1, 2}, {2, 3}}}, 2],
+  TestID -> "NewTableaux-BiwordRSK-two-row-input"
+]
+
+VerificationTest[
+  With[{u = {1, 2, 2, 3, 3}, v = {2, 3, 1, 3, 1}},
+    {BiwordRSKDual[{u, v}], BiwordRSKDual[u, v]}],
+  ConstantArray[YoungTableau /@ {{{1, 3}, {1, 3}, {2}}, {{1, 2}, {2, 3}, {3}}}, 2],
+  TestID -> "NewTableaux-BiwordRSKDual-two-row-input"
+]
+
+VerificationTest[
+  {BiwordRSK[{2, 2}], BiwordRSKDual[{2, 2}]},
+  {YoungTableau /@ {{{2, 2}}, {{1, 2}}}, YoungTableau /@ {{{2}, {2}}, {{1}, {2}}}},
+  TestID -> "NewTableaux-BiwordRSK-two-letter-word"
+]
+
 (* Regression tests for GitHub issue #14. *)
 VerificationTest[
   KnuthRepresentative[{2, 1, 3}],

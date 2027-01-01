@@ -919,7 +919,7 @@ ArrayToBiword[a_] :=
 
 (* This one inserts the pair {a,b} into the tableaux *)
 
-BiwordRSK::usage = "BiwordRSK[{w1, w2}] applies row-insertion RSK to two equal-length words and returns a pair of YoungTableau objects.
+BiwordRSK::usage = "BiwordRSK[{w1, w2}] or BiwordRSK[w1, w2] inserts the letters of w2 in order and records the corresponding letters of w1. The two words must have equal length. The result is a pair of YoungTableau objects.
 BiwordRSK[w] applies RSK with the increasing word Range[Length[w]] as the first word.";
 
 BiwordRSK[{a_Integer, b_Integer}, {YoungTableau[pTab_], YoungTableau[qTab_]}] := Module[
@@ -957,11 +957,11 @@ BiwordRSK[{a_Integer, b_Integer}, {YoungTableau[pTab_], YoungTableau[qTab_]}] :=
 BiwordRSK[w1:{___Integer}, w2:{___Integer}] /; Length[w1] == Length[w2] :=
 	Fold[BiwordRSK[#2, #1] &, YoungTableau/@{{}, {}}, Transpose@{w1,w2}];
 
-(* Add increasing recording word. *)
-BiwordRSK[w1_List]:=BiwordRSK[Range[Length@w1],w1];
+BiwordRSK[{u:{___Integer}, v:{___Integer}}] /; Length[u] == Length[v] := BiwordRSK[u, v];
+BiwordRSK[w:{___Integer}] := BiwordRSK[Range[Length[w]], w];
 
 
-BiwordRSKDual::usage="BiwordRSKDual[{w1, w2}] applies dual row-insertion RSK to two equal-length words and returns a pair of YoungTableau objects.
+BiwordRSKDual::usage = "BiwordRSKDual[{w1, w2}] or BiwordRSKDual[w1, w2] applies dual row insertion to w2 and records the corresponding letters of w1. The two words must have equal length. The result is a pair of YoungTableau objects.
 BiwordRSKDual[w] applies dual RSK with the increasing word Range[Length[w]] as the first word.";
 
 BiwordRSKDual[{a_Integer,b_Integer},{YoungTableau[pTab_],YoungTableau[qTab_]}]:=
@@ -998,8 +998,8 @@ BiwordRSKDual[w1:{___Integer},w2:{___Integer}] /; Length[w1] == Length[w2] :=
 	Fold[BiwordRSKDual[#2,#1]&,YoungTableau/@{{},{}},Transpose@{w1,w2}];
 
 
-(* Add increasing recording word. *)
-BiwordRSKDual[w1_List]:=BiwordRSKDual[Range[Length@w1],w1];
+BiwordRSKDual[{u:{___Integer}, v:{___Integer}}] /; Length[u] == Length[v] := BiwordRSKDual[u, v];
+BiwordRSKDual[w:{___Integer}] := BiwordRSKDual[Range[Length[w]], w];
 
 KnuthRepresentative::usage = "KnuthRepresentative[pi] returns the unique permutation which is Knuth equivalent to pi, and is the reading word of some SYT.";
 KnuthRepresentative[w_List] := KnuthRepresentative[w] =
@@ -1048,9 +1048,9 @@ UnitTest[SYTEvacuation] :=
 
 SYTEvacuationDual::usage = "SYTEvacuationDual[syt] is the dual evacuation.";
 SYTEvacuationDual[t_YoungTableau] := SYTPromotion[SYTEvacuation@t, SYTSize[t]];
-UnitTest[SYTEvacuation] :=
+UnitTest[SYTEvacuationDual] :=
 (SYTEvacuationDual[YoungTableau[{{1, 3, 8}, {2, 4}, {5, 9}, {6, 10}, {7}}]]
-==YoungTableau[{{1, 3, 8}, {2, 5}, {4, 6}, {7, 10}, {9}}]
+===YoungTableau[{{1, 3, 8}, {2, 5}, {4, 6}, {7, 10}, {9}}]
 );
 	  
 (****************************************************************************************************)
