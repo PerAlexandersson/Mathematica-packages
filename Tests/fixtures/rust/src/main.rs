@@ -23,9 +23,10 @@ use sym_poly_multipoly::{
 use sym_poly_qsym::QSymFunction;
 use sym_poly_sym::kostka::{kostka_coefficient, sn_character};
 use sym_poly_sym::{
-    chromatic_symmetric_function, lah_symmetric_function_to_elementary, lah_symmetric_function_to_monomial,
-    nabla_eigenvalue, petrie_symmetric_function, unicellular_llt_symmetric_function,
-    unicellular_llt_q_plus_one_elementary_expansion, Basis, SymmetricFunction,
+    chromatic_symmetric_function, lah_symmetric_function_to_elementary,
+    lah_symmetric_function_to_monomial, nabla_eigenvalue, petrie_symmetric_function,
+    unicellular_llt_q_plus_one_elementary_expansion, unicellular_llt_symmetric_function, Basis,
+    SymmetricFunction,
 };
 
 type Rational = Ratio<i64>;
@@ -1228,12 +1229,84 @@ fn write_conjugate_pair(directory: &Path) {
     );
 }
 
+fn write_tableaux(directory: &Path) {
+    use sym_poly_core::{
+        crystal::{bender_knuth_involution, tableau_as_skew},
+        Tableau,
+    };
+
+    fn evacuate(t: &Tableau, alphabet: u32, dual: bool) -> Tableau {
+        let mut current = tableau_as_skew(t);
+        for last in (1..alphabet).rev() {
+            for i in 1..=last {
+                current = bender_knuth_involution(&current, if dual { alphabet - i } else { i });
+            }
+        }
+        Tableau::new(current.rows().to_vec())
+    }
+
+    fn columns(t: &Tableau) -> Vec<Vec<u32>> {
+        (0..t.rows()[0].len())
+            .map(|j| {
+                t.rows()
+                    .iter()
+                    .filter_map(|row| row.get(j).copied())
+                    .collect()
+            })
+            .collect()
+    }
+
+    let mut records = Vec::new();
+    for mask in 1..512 {
+        let (u, v): (Vec<u32>, Vec<u32>) = (0..9)
+            .filter(|i| mask & (1 << i) != 0)
+            .map(|i| (1 + i / 3, 1 + i % 3))
+            .unzip();
+        let (p, q) = Tableau::biword_rsk(&u, &v);
+        // Dual insertion on the reverse-complemented top and reversed
+        // bottom row gives (P^t, evac_3(Q)^t). This also covers missing 3s.
+        records.push(json!({
+            "mask": mask,
+            "ordinary": [p.rows(), q.rows()],
+            "dual": [columns(&p), columns(&evacuate(&q, 3, false))]
+        }));
+    }
+
+    let mut hooks = Vec::new();
+    for k in 2..=4 {
+        let t = Tableau::new(vec![(1..=4).filter(|&i| i != k).collect(), vec![k]]);
+        let four = (0..4).fold(t.clone(), |a, _| a.promotion());
+        let ordinary_first = evacuate(&t.evacuation(), 4, true);
+        let dual_first = evacuate(&t, 4, true).evacuation();
+        assert_eq!(ordinary_first, four);
+        assert_ne!(ordinary_first, dual_first);
+        hooks.push(json!({
+            "input": t.rows(),
+            "ordinary_first": ordinary_first.rows(),
+            "dual_first": dual_first.rows(),
+            "promotion_four": four.rows()
+        }));
+    }
+    write_records(
+        directory,
+        "tableaux.json",
+        json!({
+            "family": "ordinary and dual RSK and hook evacuation",
+            "rust_function": "Tableau::biword_rsk, bender_knuth_involution, Tableau::evacuation, Tableau::promotion",
+            "convention": "Bit 3*i+j is the pair (i+1,j+1). For dual insertion reverse both words and complement the first in alphabet 1,2,3. Write tableau rows from the top.",
+            "records": records,
+            "evacuation": hooks
+        }),
+    );
+}
+
 fn main() {
     let directory = Path::new(env!("CARGO_MANIFEST_DIR"));
     write_kostka(directory);
     write_lr(directory);
     write_characters(directory);
     write_transitions(directory);
+    write_tableaux(directory);
     write_hall_macdonald(directory);
     write_power_sums(directory);
     write_conjugate_pair(directory);

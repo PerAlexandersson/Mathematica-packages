@@ -44,7 +44,7 @@ such as `"1/2"` otherwise. Symmetric-function terms are `[index, coefficient]`;
 q-polynomial terms use `[index, [c_0,c_1,...]]`; multivariate terms use
 `[exponent_vector, coefficient]`.
 
-The generated families are:
+The original 19 fixtures cover the following families.
 
 - Kostka numbers through degree 7, selected Littlewood--Richardson products
   of total degree at most 8, and symmetric-group characters through degree 7;
@@ -56,7 +56,7 @@ The generated families are:
 - fundamental-to-monomial quasisymmetric conversions through degree 4 and a
   product;
 - small key, atom, and Schubert polynomials;
-- Eulerian polynomials and exact real-rootedness/interlacing decisions; and
+- Eulerian polynomials and exact real-rootedness/interlacing decisions;
 - Lah and Petrie symmetric functions;
 - partitions, compositions, set partitions, and their enumeration/refinement
   data;
@@ -93,3 +93,27 @@ input indices for incorrect expansions.
   A record is the row indexed by the input partition in the transition
   matrix from the source basis to the target basis. Missing terms have
   coefficient zero.
+
+## Insertion and evacuation
+
+In `tableaux.json`, each nonempty binary $3\times3$ matrix is encoded by
+an integer from 1 to 511. Bit $3i+j$ selects the pair $(i+1,j+1)$ for
+$0\le i,j<3$. The least significant bit selects $(1,1)$. List the pairs
+lexicographically to obtain a biword $(u,v)$ with both rows allowed to
+have repeated letters. The outputs are the insertion and recording
+tableaux, in that order, with rows listed from the top.
+
+For ordinary RSK, compare `Tableau::biword_rsk` with both call forms of
+`BiwordRSK`. For dual RSK, reverse both words and replace each top letter
+$a$ by $4-a$. This orders ties in the top row by decreasing bottom
+letter. If the ordinary outputs are $(P,Q)$, the expected dual outputs
+are $(P^\mathsf{T},\operatorname{evac}_3(Q)^\mathsf{T})$. Evacuation
+uses the alphabet size 3 even when the last row of the matrix is empty.
+Rust computes these outputs by Bender–Knuth involutions and transposition.
+Wolfram Language inserts the transformed biword using both call forms of
+`BiwordRSKDual`.
+
+The `evacuation` array checks all three standard tableaux of shape
+$(3,1)$. Ordinary evacuation followed by dual evacuation equals four
+promotions. Reversing the two operations gives a different result on
+each input.

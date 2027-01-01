@@ -597,3 +597,45 @@ VerificationTest[
   True,
   TestID -> "CrossCheck-ClassicalTransitionsConjugatePair"
 ]
+
+
+VerificationTest[
+  Needs["NewTableaux`"],
+  Null,
+  TestID -> "CrossCheck-NewTableaux-loads-cleanly"
+]
+
+(* Enumerate pairs in lexicographic order, with the low bit at (1,1).
+   In the dual input, ties in the first word have decreasing second letters.
+   The complement uses the alphabet size 3 even when some rows are empty. *)
+biwordRecordQ[row_] := Module[{a, b, ordinary, dual, u, v},
+  {a, b} = Transpose[Pick[Tuples[Range[3], 2], Reverse[IntegerDigits[row["mask"], 2, 9]], 1]];
+  ordinary = YoungTableau /@ row["ordinary"];
+  dual = YoungTableau /@ row["dual"];
+  {u, v} = {4 - Reverse[a], Reverse[b]};
+  BiwordRSK[a, b] === ordinary && BiwordRSK[{a, b}] === ordinary &&
+    BiwordRSKDual[u, v] === dual && BiwordRSKDual[{u, v}] === dual
+];
+
+VerificationTest[
+  checkFixture[fixture["tableaux.json"], {"mask", "ordinary", "dual"}, #["mask"] &,
+    Range[511], biwordRecordQ],
+  True,
+  TestID -> "CrossCheck-BinaryBiwordsBothCallForms"
+]
+
+hookRecordQ[row_] := With[{t = YoungTableau[row["input"]]},
+  SYTEvacuationDual[SYTEvacuation[t]] === YoungTableau[row["ordinary_first"]] &&
+    SYTEvacuation[SYTEvacuationDual[t]] === YoungTableau[row["dual_first"]] &&
+    SYTPromotion[t, 4] === YoungTableau[row["promotion_four"]] &&
+    row["ordinary_first"] =!= row["dual_first"]
+];
+
+VerificationTest[
+  With[{data = fixture["tableaux.json"]},
+    checkFixture[Join[data, <|"records" -> Lookup[data, "evacuation"]|>],
+      {"input", "ordinary_first", "dual_first", "promotion_four"},
+      #["input"] &, Table[{DeleteCases[Range[4], i], {i}}, {i, 2, 4}], hookRecordQ]],
+  True,
+  TestID -> "CrossCheck-HookEvacuationOrder"
+]
