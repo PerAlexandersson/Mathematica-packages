@@ -1,5 +1,15 @@
 # Mathematica Packages Handoff
 
+## Verified · Issue #88 · 2027-01-01
+
+All files released through 3f16ebc and 0137eb8. The 19 prior fixtures
+matched at Rust b98d3338 before changes. All 23 now regenerate exactly
+in an external copy, with no change to Cargo.lock. See the fixture README
+for degrees, alphabet bounds and conventions. A malformed input test
+identified the altered coefficient at record 2 and rejected missing,
+empty and duplicate records. CrossCheck returned RESULT 38 0 in 11 s.
+All 418 tests passed in 187 s. No new library defect found.
+
 ## Verified · SymCat cross-checks · 2027-01-01
 
 All files released through 4cb46ed, including the tableau fixes in 79563d2.
