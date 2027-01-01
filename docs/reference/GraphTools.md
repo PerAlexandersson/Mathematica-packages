@@ -112,7 +112,7 @@ RootedTreeGraphs\[n\] returns all non-isomorphic rooted trees on n vertices, for
 
 ### StirlingGraph
 
-StirlingGraph\[n\] returns the edge list of a bipartite graph whose k-edge matchings are counted by S(n,k).
+StirlingGraph\[n\] returns the edge list of a bipartite graph whose k-edge matchings are counted by the Stirling number of the second kind S(n,n-k).
 
 ### TilingGraph
 

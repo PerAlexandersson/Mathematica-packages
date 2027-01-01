@@ -229,8 +229,8 @@ FundamentalSlidePolynomial[alpha_?weakCompositionQ, x_] := cached[{FundamentalSl
    They are generated here from lock fillings: a descending basement, entries bounded by the
    basement, weak rows, and strictly decreasing entries above each column. The filling rows
    are indexed in reverse, so the lock indexed by alpha uses the fillings of Reverse[alpha]
-   (as for keys; legacy MacdonaldPolynomials`LockPolynomial[alpha] and the Rust lock_polynomial
-   use the reversed index). *)
+   (as for keys). The Rust lock_polynomial uses the same index alpha.
+   The legacy MacdonaldPolynomials`LockPolynomial takes the reversed index. *)
 lockFillingQ[tab_, r_Integer, c_Integer] := Module[{b = tab[[r, c]]},
 		Catch[
 			If[b > tab[[r, 1]], Throw[False]];

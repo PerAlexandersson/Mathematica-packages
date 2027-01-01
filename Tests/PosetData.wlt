@@ -4,6 +4,13 @@ VerificationTest[
   TestID -> "PosetData-loads-cleanly"
 ]
 
+(* The extension 2413 has one descent. Its inverse 3142 has two. *)
+VerificationTest[
+  PEulerianPolynomial[Poset[4, {{2, 4}, {4, 1}, {1, 3}}], t],
+  t^2,
+  TestID -> "PosetData-PEulerianPolynomial-shifted-extension-descents"
+]
+
 (* GitHub issue #18: relabel before applying the descent formula. *)
 VerificationTest[
   OrderPolynomial[Poset[3, {{2, 1}, {3, 1}}], 3],

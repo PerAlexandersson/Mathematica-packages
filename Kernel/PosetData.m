@@ -359,8 +359,7 @@ OrderPolynomial[pp_Poset,t_]:=Expand@FunctionExpand[
 ];
 
 
-PEulerianPolynomial::usage = "PEulerianPolynomial[poset,t] returns the P-Eulerian polynomial in t.";
-(* SEE IF DEF IS CORRECT, JH or linext??*)
+PEulerianPolynomial::usage = "PEulerianPolynomial[poset,t] sums t^(1 + des(w)) over the linear extension words w in JordanHolderSet[poset]. Divide by t for the convention with exponent des(w).";
 PEulerianPolynomial[pp_Poset,t_]:=
 	With[{n=First@pp}, 
 		Sum[

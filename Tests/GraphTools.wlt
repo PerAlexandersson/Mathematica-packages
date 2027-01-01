@@ -4,6 +4,14 @@ VerificationTest[
   TestID -> "GraphTools-loads-cleanly"
 ]
 
+(* SymCat #38. Each matching with k edges gives n-k blocks. *)
+VerificationTest[
+  Table[Count[Subsets[StirlingGraph[4], {k}], edges_ /; DuplicateFreeQ[Flatten[edges]]],
+    {k, 0, 4}],
+  Table[StirlingS2[4, 4 - k], {k, 0, 4}],
+  TestID -> "GraphTools-StirlingGraph-matchings-by-size"
+]
+
 (* GitHub issue #15: independent triangles must recurse over triangles, not edges. *)
 VerificationTest[
   Module[{edges, triangles, brute},

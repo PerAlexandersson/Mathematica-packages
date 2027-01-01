@@ -146,7 +146,7 @@ FerrersBoardGraph[lam_List, muIn_List] := Module[{rows, cols, mu},
 ];
 
 
-StirlingGraph::usage = "StirlingGraph[n] returns the edge list of a bipartite graph whose k-edge matchings are counted by S(n,k).";
+StirlingGraph::usage = "StirlingGraph[n] returns the edge list of a bipartite graph whose k-edge matchings are counted by the Stirling number of the second kind S(n,n-k).";
 StirlingGraph[n_Integer] := Join @@ Table[
 		If[i < j, {i, n + j}, Nothing], {i, n}, {j, n}];
 
