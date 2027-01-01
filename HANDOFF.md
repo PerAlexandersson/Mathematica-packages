@@ -1,5 +1,21 @@
 # Mathematica Packages Handoff
 
+## Verified · SymCat cross-checks · 2027-01-01
+
+All files released through 4cb46ed, including the tableau fixes in 79563d2.
+Ordinary and dual evacuation have separate tests. Both RSK functions accept
+the documented pair of words and the existing two-argument form. All 511
+nonempty binary three-by-three inputs agreed with the Rust comparison.
+The Stirling graph has S(n,n-k) matchings of size k. Rust and Mathematica
+use the same lock index. For compatibility, `PEulerianPolynomial` retains
+`t^(1+des)`. Divide by t to compare with Rust.
+
+All 410 tests passed, including regeneration of the reference pages.
+The archive loaded all 22 contexts. All 19 Rust fixture files regenerated
+byte-for-byte and 30 focused Rust tests passed. No Rust changes needed.
+Some standalone Wolfram kernels faulted at shutdown, even with a script
+that only prints 1+1 and exits. The affected checks passed clean reruns.
+
 ## Pending: Rust library refactor follow-ups (2026-10-26)
 
 The shared Rust libraries were consolidated (rust-workspace issue #3); see
@@ -18,12 +34,6 @@ The shared Rust libraries were consolidated (rust-workspace issue #3); see
   with `MatroidTuttePolynomial`), word/skew crystal operators
   (`sym_poly_core::crystal`, compare with `CrystalEi/Fi/Si`), q-analogues
   (`polytool::numeric::q_*`), big-block set-partition polynomials.
-- Mathematica-side issues found in the comparison: the `StirlingGraph` usage
-  string says S(n,k) where the matching count is S(n,n-k); the comment at
-  `Kernel/NonsymmetricPolynomials.m:228-233` about the Rust lock index is
-  stale (Rust now matches CONVENTIONS.md); `PEulerianPolynomial` uses
-  `t^(1+des)` with a "SEE IF DEF IS CORRECT" note while Rust uses `t^des` —
-  decide and document one normalization.
 
 ## Current status
 
@@ -57,7 +67,7 @@ The shared Rust libraries were consolidated (rust-workspace issue #3); see
   Grothendieck.
 - Next candidates: run old notebooks elsewhere in `/workspace/projects` against the migration
   guide; `Scripts/*.m` could become `.wls` (standard for scripts).
-- Verification: `wolframscript -file Tests/RunTests.wls` (403 tests, about 4 minutes; a test
+- Verification: `wolframscript -file Tests/RunTests.wls` (410 tests, about 3 minutes; a test
   over 120 s fails) and `wolframscript -file Scripts/BuildPaclet.m` (all 22 contexts load
   from the archive). Keep the whole check under ten minutes. This checkout is in Dropbox:
   build the paclet outside it (`BuildPaclet.m <directory>`), not into `build/`.
