@@ -1,22 +1,40 @@
-# Mathematica/Rust cross-check fixtures
+# Mathematica and Rust cross-checks
 
-This directory is a standalone Cargo crate. The JSON files in this directory
-were last regenerated against the Rust workspace at commit `4777b0f3`
-(2026-12-09); the generator writes them with:
+The standalone Cargo crate in this directory generates exact reference values
+using the Rust workspace at revision `b98d3338246a3e3d9c13ef1585700f302da110eb`.
+The Wolfram tests compute their answers independently. They never invoke Cargo.
+
+## Regeneration
+
+The generator writes beside its own manifest. From the package root, make a
+scratch copy of the generator and compare the results with the checked-in
+files. The manifest uses local dependencies under `/workspace/rust`.
+If the Rust checkout is elsewhere, adjust the paths in the scratch manifest.
 
 ```bash
+set -e
+fixtures=Tests/fixtures/rust
+scratch=$(mktemp -d)
+mkdir "$scratch/src"
+cp "$fixtures"/Cargo.toml "$fixtures"/Cargo.lock "$scratch/"
+cp "$fixtures"/src/main.rs "$scratch/src/"
 CARGO_TARGET_DIR=/cargo-target/ai-projects \
-  timeout 120 nice -n 10 cargo run --manifest-path Cargo.toml
+  nice -n 10 cargo run --locked --manifest-path "$scratch/Cargo.toml"
+for file in "$fixtures"/*.json; do
+  cmp "$file" "$scratch/${file##*/}"
+done
 ```
 
-The generator uses the public APIs of `sym-poly-sym`, `sym-poly-qsym`,
-`sym-poly-multipoly`, `sym-poly-core`, `combinatoric-core`, and `polytool`.
-The first attempted manifest used pinned Git dependencies:
-`https://github.com/PerAlexandersson/polytool` at the commit above. The
-environment could not fetch that revision, so the checked-in manifest uses
-read-only path dependencies under `/workspace/rust`; to reproduce from a
-network-enabled checkout, replace the path entries with the pinned Git entries
-documented in the task brief.
+Check any differences before copying individual files back. Run the focused
+tests first. The last line should read `RESULT` followed by a positive test
+count and zero failures. Then run the complete suite.
+
+```bash
+wolframscript -file Tests/RunTestFile.wls Tests/CrossCheck.wlt 120
+wolframscript -file Tests/RunTests.wls
+```
+
+## Conventions and coverage
 
 All JSON files have a top-level `family`, `rust_function`, `convention`, and
 family-specific records. Partition and composition vectors are written in the
@@ -51,9 +69,27 @@ The generated families are:
 - lattice-path matroid bases from Dyck area sequences; and
 - Schur plethysms.
 
-The Mathematica consumer is `../../CrossCheck.wlt`, which imports each file
-relative to the test file and records one verification per family. Ordinary
-Hall--Littlewood/Kostka--Foulkes expansions and full modified Macdonald Schur
-expansions remain omitted because this Rust revision exposes only
-nonsymmetric Hall--Littlewood and modified-Macdonald-basis operator data, not
-the corresponding ordinary/full public expansions.
+## Basis conversions
+
+The following three files use one line per record. The consumer checks the
+full input set, the record fields and the individual terms. It reports the
+input indices for incorrect expansions.
+
+* `hall-macdonald.json` covers the 29 partitions in degrees 1 through 6.
+  The Schur expansion of ordinary Hall–Littlewood $P$ has terms
+  `[partition, t_degree, coefficient]`. For modified Macdonald
+  $\widetilde H$ each term is `[partition, q_degree, t_degree, coefficient]`.
+  Rust stores the outer polynomial in $t$, so the generator writes the
+  inner exponent first. In degree two,
+  $P_2=s_2-ts_{11}$, $P_{11}=s_{11}$,
+  $\widetilde H_2=s_2+qs_{11}$ and $\widetilde H_{11}=s_2+ts_{11}$.
+* `power-sums.json` covers all 127 compositions in degrees 1 through 7.
+  Type 1 is `psi_to_monomial` and `PowerSumQSymmetric`. Type 2 is
+  `phi_to_monomial` and `PowerSumAltQSymmetric`. Each term is an ordered
+  composition and an exact rational coefficient of the monomial
+  quasisymmetric function.
+* `transitions-421.json` gives all 25 ordered basis pairs from
+  `m,e,h,p,s` for each of $(4,2,1)$ and its conjugate $(3,2,1,1)$.
+  A record is the row indexed by the input partition in the transition
+  matrix from the source basis to the target basis. Missing terms have
+  coefficient zero.

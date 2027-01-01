@@ -1103,12 +1103,140 @@ fn write_plethysm(directory: &Path) {
     );
 }
 
+// Keep each input and all of its coefficients together on a single line.
+fn write_records(directory: &Path, filename: &str, data: Value) {
+    let fields = data.as_object().unwrap().iter().map(|(key, value)| {
+        let body = if let Some(rows) = value.as_array() {
+            let lines = rows.iter().map(Value::to_string).collect::<Vec<_>>();
+            format!("[\n    {}\n  ]", lines.join(",\n    "))
+        } else {
+            value.to_string()
+        };
+        format!("  {}: {body}", json!(key))
+    });
+    let text = fields.collect::<Vec<_>>().join(",\n");
+    fs::write(directory.join(filename), format!("{{\n{text}\n}}\n")).expect("fixture write failed");
+}
+
+fn write_hall_macdonald(directory: &Path) {
+    use sym_poly_sym::{
+        hall_littlewood_p_symmetric_function, modified_macdonald_symmetric_function,
+    };
+    let mut records = Vec::new();
+    for shape in (1..=6).flat_map(Partition::all_of_size) {
+        let hall = hall_littlewood_p_symmetric_function::<i64>(&shape);
+        let mac = modified_macdonald_symmetric_function::<i64>(&shape).to_schur_basis();
+        let mut hall_terms = Vec::new();
+        let mut mac_terms = Vec::new();
+        for (mu, coefficient) in hall.terms() {
+            for (j, &v) in coefficient.coefficients().iter().enumerate() {
+                if v != 0 {
+                    hall_terms.push(json!([mu.parts(), j, v]));
+                }
+            }
+        }
+        // The outer polynomial is in t and each coefficient is in q.
+        for (mu, coefficient) in mac.terms() {
+            for (j, row) in coefficient.coefficients().iter().enumerate() {
+                for (i, &v) in row.coefficients().iter().enumerate() {
+                    if v != 0 {
+                        mac_terms.push(json!([mu.parts(), i, j, v]));
+                    }
+                }
+            }
+        }
+        records.push(json!({
+            "partition": shape.parts(),
+            "P": hall_terms,
+            "H_tilde": mac_terms
+        }));
+    }
+    write_records(
+        directory,
+        "hall-macdonald.json",
+        json!({
+            "family": "Hall-Littlewood P and modified Macdonald H",
+            "rust_function": "hall_littlewood_p_symmetric_function, modified_macdonald_symmetric_function",
+            "convention": "Schur terms are [mu,t_degree,c] for P and [mu,q_degree,t_degree,c] for H_tilde. Omit zeros.",
+            "records": records
+        }),
+    );
+}
+
+fn write_power_sums(directory: &Path) {
+    use sym_poly_qsym::power_sum::{phi_to_monomial, psi_to_monomial};
+    let terms = |f: QSymFunction<Rational>| {
+        f.terms()
+            .iter()
+            .map(|(beta, c)| json!([beta.parts(), rational_value(c)]))
+            .collect::<Vec<_>>()
+    };
+    let records: Vec<_> = (1..=7)
+        .flat_map(Composition::integer_compositions)
+        .map(|alpha| {
+            json!({
+                "alpha": alpha.parts(),
+                "psi": terms(psi_to_monomial(&alpha)),
+                "phi": terms(phi_to_monomial(&alpha))
+            })
+        })
+        .collect();
+    write_records(
+        directory,
+        "power-sums.json",
+        json!({
+            "family": "quasisymmetric power sums",
+            "rust_function": "psi_to_monomial, phi_to_monomial",
+            "convention": "Type 1 (psi) and type 2 (phi) in the monomial quasisymmetric basis. Terms are [composition, exact rational].",
+            "records": records
+        }),
+    );
+}
+
+fn write_conjugate_pair(directory: &Path) {
+    let bases = [
+        ("m", Basis::Monomial),
+        ("e", Basis::Elementary),
+        ("h", Basis::CompleteH),
+        ("p", Basis::PowerSum),
+        ("s", Basis::Schur),
+    ];
+    let mut records = Vec::new();
+    let lambda = p(&[4, 2, 1]);
+    for mu in [lambda.clone(), lambda.conjugate_partition()] {
+        for (from, source) in bases {
+            let f = SymmetricFunction::<Rational>::basis_element(source, mu.clone());
+            for (to, target) in bases {
+                records.push(json!({
+                    "partition": mu.parts(),
+                    "from": from,
+                    "to": to,
+                    "terms": terms_rational(&f.to_basis(target))
+                }));
+            }
+        }
+    }
+    write_records(
+        directory,
+        "transitions-421.json",
+        json!({
+            "family": "classical symmetric-function transitions for a conjugate pair",
+            "rust_function": "Partition::conjugate_partition, SymmetricFunction::to_basis",
+            "convention": "Each record expands a basis element indexed by partition in the target basis. Terms are [partition, exact rational].",
+            "records": records
+        }),
+    );
+}
+
 fn main() {
     let directory = Path::new(env!("CARGO_MANIFEST_DIR"));
     write_kostka(directory);
     write_lr(directory);
     write_characters(directory);
     write_transitions(directory);
+    write_hall_macdonald(directory);
+    write_power_sums(directory);
+    write_conjugate_pair(directory);
     write_macdonald(directory);
     write_llt(directory);
     write_chromatic(directory);

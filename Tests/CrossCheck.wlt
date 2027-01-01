@@ -85,6 +85,68 @@ basisFunction["h"] := CompleteHSymmetric;
 basisFunction["p"] := PowerSumSymmetric;
 basisFunction["s"] := SchurSymmetric;
 
+(* Generate the expected input sets independently. A missing or duplicate
+   record should fail even if all the remaining polynomials agree. *)
+checkFixture[data_, fields_, index_, expected_, check_] := Module[{rows, keys, wrong},
+  If[!AssociationQ[data] ||
+      !AllTrue[{"family", "rust_function", "convention"}, StringQ[Lookup[data, #]] &],
+    Return["missing fixture metadata"]];
+  rows = Lookup[data, "records"];
+  If[!MatchQ[rows, {__Association}] ||
+      !AllTrue[rows, Function[row, Sort[Keys[row]] === Sort[fields]]],
+    Return["missing or malformed records"]];
+  keys = index /@ rows;
+  If[!DuplicateFreeQ[keys] || Sort[keys] =!= Sort[expected],
+    Return["wrong input set"]];
+  wrong = Select[rows, !TrueQ[check[#]] &];
+  If[wrong === {}, True, index /@ wrong]
+];
+
+(* A term gives an index, zero or more parameter exponents, and a
+   nonzero coefficient. Reject duplicate monomials, including cancellations. *)
+validTermsQ[terms_, indices_, parameters_, validCoefficient_] :=
+  MatchQ[terms, {__List}] &&
+    AllTrue[terms, Function[term,
+      Length[term] == 2 + parameters && MemberQ[indices, First[term]] &&
+      AllTrue[Rest[Most[term]], IntegerQ[#] && # >= 0 &] &&
+      validCoefficient[Last[term]]]] && DuplicateFreeQ[Most /@ terms];
+
+integerTermQ[value_] := IntegerQ[value] && value != 0;
+rationalTermQ[value_] := integerTermQ[value] ||
+  (StringQ[value] && StringMatchQ[value, RegularExpression["-?[1-9][0-9]*/[1-9][0-9]*"]]);
+
+hallMacdonaldQ[row_] := Module[{mu, indices, hp, mh},
+  mu = row["partition"];
+  indices = IntegerPartitions[Total[mu]];
+  hp = row["P"];
+  mh = row["H_tilde"];
+  validTermsQ[hp, indices, 1, integerTermQ] &&
+    validTermsQ[mh, indices, 2, integerTermQ] &&
+    sameExpressionQ[ToSchurBasis[HallLittlewoodPSymmetric[mu, t]],
+      Total[(#[[3]] t^#[[2]] SchurSymbol[First[#]]) & /@ hp]] &&
+    sameExpressionQ[ToSchurBasis[MacdonaldHSymmetric[mu, q, t]],
+      Total[(#[[4]] q^#[[2]] t^#[[3]] SchurSymbol[First[#]]) & /@ mh]]
+];
+
+powerSumsQ[row_] := Module[{alpha, indices},
+  alpha = row["alpha"];
+  indices = IntegerCompositions[Total[alpha]];
+  validTermsQ[row["psi"], indices, 0, rationalTermQ] &&
+    validTermsQ[row["phi"], indices, 0, rationalTermQ] &&
+    sameExpressionQ[PowerSumQSymmetric[alpha], termsExpression[row["psi"], MonomialQSymbol]] &&
+    sameExpressionQ[PowerSumAltQSymmetric[alpha], termsExpression[row["phi"], MonomialQSymbol]]
+];
+
+classicalRowQ[row_] := Module[{indices, actual, expected},
+  indices = IntegerPartitions[7];
+  If[!validTermsQ[row["terms"], indices, 0, rationalTermQ], Return[False]];
+  actual = SymFuncTransMat[basisFunction[row["from"]], basisFunction[row["to"]], 7][[
+    First[FirstPosition[indices, row["partition"]]]]];
+  expected = Replace[indices, Append[Rule[First[#], parseCoefficient[Last[#]]] & /@
+    row["terms"], _List -> 0], {1}];
+  actual === expected
+];
+
 macdonaldRecordQ[record_] := Module[{mu, b, nabla},
   mu = Lookup[record, "partition"];
   b = Total[Function[term, term[[3]] q^term[[1]] t^term[[2]]] /@
@@ -497,4 +559,41 @@ VerificationTest[
     And @@ (plethysmRecordQ /@ records)],
   True,
   TestID -> "CrossCheck-Plethysm"
+]
+
+VerificationTest[
+  {ToSchurBasis[HallLittlewoodPSymmetric[{2}, t]],
+    ToSchurBasis[HallLittlewoodPSymmetric[{1, 1}, t]]},
+  {SchurSymbol[{2}] - t SchurSymbol[{1, 1}], SchurSymbol[{1, 1}]},
+  TestID -> "CrossCheck-MonicHallLittlewoodDegreeTwo"
+]
+
+VerificationTest[
+  {ToSchurBasis[MacdonaldHSymmetric[{2}, q, t]],
+    ToSchurBasis[MacdonaldHSymmetric[{1, 1}, q, t]]},
+  {SchurSymbol[{2}] + q SchurSymbol[{1, 1}], SchurSymbol[{2}] + t SchurSymbol[{1, 1}]},
+  TestID -> "CrossCheck-ModifiedMacdonaldDegreeTwo"
+]
+
+VerificationTest[
+  checkFixture[fixture["hall-macdonald.json"], {"partition", "P", "H_tilde"},
+    #["partition"] &, Join @@ Table[IntegerPartitions[n], {n, 6}], hallMacdonaldQ],
+  True,
+  TestID -> "CrossCheck-HallLittlewoodP-ModifiedMacdonaldH"
+]
+
+VerificationTest[
+  checkFixture[fixture["power-sums.json"], {"alpha", "psi", "phi"},
+    #["alpha"] &, Join @@ Table[IntegerCompositions[n], {n, 7}], powerSumsQ],
+  True,
+  TestID -> "CrossCheck-QuasisymmetricPowerSums"
+]
+
+VerificationTest[
+  With[{bases = {"m", "e", "h", "p", "s"}},
+    checkFixture[fixture["transitions-421.json"], {"partition", "from", "to", "terms"},
+      {#["partition"], #["from"], #["to"]} &,
+      Tuples[{{{4, 2, 1}, {3, 2, 1, 1}}, bases, bases}], classicalRowQ]],
+  True,
+  TestID -> "CrossCheck-ClassicalTransitionsConjugatePair"
 ]
